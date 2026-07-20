@@ -10,7 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.bikempglog.a2wm4n"
+      "bundleIdentifier": "com.emergent.bikempglog.a2wm4n",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Unlock app with Face ID"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,13 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.bikempglog.a2wm4n"
+      "package": "com.emergent.bikempglog.a2wm4n",
+      "permissions": [
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "SCHEDULE_EXACT_ALARM",
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -27,6 +36,8 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
+      "expo-local-authentication",
       [
         "expo-splash-screen",
         {

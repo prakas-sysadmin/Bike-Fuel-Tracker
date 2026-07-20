@@ -4,12 +4,15 @@ import { useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
-import { colors, radius, spacing } from '@/src/theme';
+import { radius, spacing } from '@/src/theme';
+import { useAppTheme } from '@/src/theme-context';
 import { computeDerived, getEntries, getSettings } from '@/src/storage';
 import { ComputedEntry, Settings } from '@/src/types';
 import { fmtMoney, fmtNum, monthKey, monthLabel } from '@/src/format';
 
 export default function StatsScreen() {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [entries, setEntries] = useState<ComputedEntry[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
 
@@ -92,15 +95,15 @@ export default function StatsScreen() {
           <>
             {/* Key metrics */}
             <View style={styles.grid}>
-              <Stat icon="gauge" label="Average Mileage" value={stats.avg ? `${fmtNum(stats.avg, 1)} KM/L` : '—'} highlight testID="stat-avg" />
-              <Stat icon="arrow-up-bold" label="Highest" value={stats.max ? `${fmtNum(stats.max, 1)} KM/L` : '—'} testID="stat-max" />
-              <Stat icon="arrow-down-bold" label="Lowest" value={stats.min ? `${fmtNum(stats.min, 1)} KM/L` : '—'} testID="stat-min" />
-              <Stat icon="counter" label="Refills" value={String(stats.refills)} testID="stat-refills" />
-              <Stat icon="road-variant" label="Total Distance" value={`${fmtNum(stats.totalDistance)} KM`} testID="stat-distance" />
-              <Stat icon="fuel" label="Total Liters" value={`${fmtNum(stats.totalLiters, 2)} L`} testID="stat-liters" />
-              <Stat icon="cash-multiple" label="Total Cost" value={fmtMoney(stats.totalCost, currency)} testID="stat-cost" />
-              <Stat icon="calendar-month" label="Avg Monthly" value={fmtMoney(stats.monthlyExpense, currency)} testID="stat-monthly" />
-              <Stat icon="road" label="Cost / KM" value={stats.costPerKm ? fmtMoney(stats.costPerKm, currency) : '—'} testID="stat-per-km" />
+              <Stat icon="gauge" label="Average Mileage" value={stats.avg ? `${fmtNum(stats.avg, 1)} KM/L` : '—'} highlight testID="stat-avg" styles={styles} colors={colors} />
+              <Stat icon="arrow-up-bold" label="Highest" value={stats.max ? `${fmtNum(stats.max, 1)} KM/L` : '—'} testID="stat-max" styles={styles} colors={colors} />
+              <Stat icon="arrow-down-bold" label="Lowest" value={stats.min ? `${fmtNum(stats.min, 1)} KM/L` : '—'} testID="stat-min" styles={styles} colors={colors} />
+              <Stat icon="counter" label="Refills" value={String(stats.refills)} testID="stat-refills" styles={styles} colors={colors} />
+              <Stat icon="road-variant" label="Total Distance" value={`${fmtNum(stats.totalDistance)} KM`} testID="stat-distance" styles={styles} colors={colors} />
+              <Stat icon="fuel" label="Total Liters" value={`${fmtNum(stats.totalLiters, 2)} L`} testID="stat-liters" styles={styles} colors={colors} />
+              <Stat icon="cash-multiple" label="Total Cost" value={fmtMoney(stats.totalCost, currency)} testID="stat-cost" styles={styles} colors={colors} />
+              <Stat icon="calendar-month" label="Avg Monthly" value={fmtMoney(stats.monthlyExpense, currency)} testID="stat-monthly" styles={styles} colors={colors} />
+              <Stat icon="road" label="Cost / KM" value={stats.costPerKm ? fmtMoney(stats.costPerKm, currency) : '—'} testID="stat-per-km" styles={styles} colors={colors} />
             </View>
 
             {/* Mileage trend */}
@@ -203,12 +206,16 @@ function Stat({
   value,
   highlight,
   testID,
+  styles,
+  colors,
 }: {
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   label: string;
   value: string;
   highlight?: boolean;
   testID?: string;
+  styles: any;
+  colors: any;
 }) {
   return (
     <View style={[styles.statCard, highlight && { backgroundColor: colors.brandTertiary }]} testID={testID}>
@@ -225,7 +232,7 @@ function Stat({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: any) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   scroll: { padding: spacing.lg, paddingBottom: 100 },
   title: { color: colors.onSurface, fontSize: 22, fontWeight: '700', marginBottom: spacing.md },

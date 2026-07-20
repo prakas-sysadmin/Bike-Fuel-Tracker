@@ -1,5 +1,29 @@
-// Design tokens from /app/design_guidelines.json
-export const colors = {
+// Design tokens for both dark and light themes
+export type ColorScheme = {
+  surface: string;
+  onSurface: string;
+  surfaceSecondary: string;
+  onSurfaceSecondary: string;
+  surfaceTertiary: string;
+  onSurfaceTertiary: string;
+  brand: string;
+  brandPrimary: string;
+  onBrandPrimary: string;
+  brandSecondary: string;
+  onBrandSecondary: string;
+  brandTertiary: string;
+  onBrandTertiary: string;
+  success: string;
+  warning: string;
+  error: string;
+  info: string;
+  border: string;
+  borderStrong: string;
+  divider: string;
+  muted: string;
+};
+
+export const darkColors: ColorScheme = {
   surface: '#090A0C',
   onSurface: '#FDFDFD',
   surfaceSecondary: '#16191D',
@@ -23,6 +47,33 @@ export const colors = {
   muted: '#8B95A3',
 };
 
+export const lightColors: ColorScheme = {
+  surface: '#F8FAFB',
+  onSurface: '#0E1216',
+  surfaceSecondary: '#FFFFFF',
+  onSurfaceSecondary: '#0E1216',
+  surfaceTertiary: '#EEF2F5',
+  onSurfaceTertiary: '#334155',
+  brand: '#005F73',
+  brandPrimary: '#005F73',
+  onBrandPrimary: '#FFFFFF',
+  brandSecondary: '#009E4E',
+  onBrandSecondary: '#FFFFFF',
+  brandTertiary: '#DFF3F7',
+  onBrandTertiary: '#005F73',
+  success: '#009E4E',
+  warning: '#B08000',
+  error: '#D32F2F',
+  info: '#0288D1',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
+  divider: '#E2E8F0',
+  muted: '#64748B',
+};
+
+// Backward compat: some legacy imports still use `colors`
+export const colors = darkColors;
+
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -38,11 +89,6 @@ export const radius = {
   md: 12,
   lg: 20,
   pill: 999,
-};
-
-export const typography = {
-  displayFont: 'System',
-  textFont: 'System',
 };
 
 export const images = {

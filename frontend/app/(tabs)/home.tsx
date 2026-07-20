@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -12,13 +12,16 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, spacing, images } from '@/src/theme';
+import { radius, spacing, images } from '@/src/theme';
+import { useAppTheme } from '@/src/theme-context';
 import { computeDerived, getEntries, getSettings } from '@/src/storage';
 import { ComputedEntry, Settings } from '@/src/types';
 import { fmtMoney, fmtNum, fmtDate } from '@/src/format';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [entries, setEntries] = useState<ComputedEntry[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -109,6 +112,8 @@ export default function HomeScreen() {
             value={last ? fmtMoney(last.amountPaid, currency) : '—'}
             sub={last ? fmtDate(last.date) : 'No entries yet'}
             testID="metric-last-refill"
+            styles={styles}
+            colors={colors}
           />
           <MetricCard
             icon="cash-multiple"
@@ -116,6 +121,8 @@ export default function HomeScreen() {
             value={fmtMoney(totalCost, currency)}
             sub={`${fmtNum(totalLiters, 2)} L purchased`}
             testID="metric-total-cost"
+            styles={styles}
+            colors={colors}
           />
           <MetricCard
             icon="counter"
@@ -123,6 +130,8 @@ export default function HomeScreen() {
             value={last ? `${fmtNum(last.odometer)}` : '—'}
             sub="Current reading (KM)"
             testID="metric-odometer"
+            styles={styles}
+            colors={colors}
           />
           <MetricCard
             icon="fuel"
@@ -136,6 +145,8 @@ export default function HomeScreen() {
                 : 'Needs 2+ refills'
             }
             testID="metric-last-mileage"
+            styles={styles}
+            colors={colors}
           />
         </View>
 
@@ -187,12 +198,16 @@ function MetricCard({
   value,
   sub,
   testID,
+  styles,
+  colors,
 }: {
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   label: string;
   value: string;
   sub: string;
   testID: string;
+  styles: any;
+  colors: any;
 }) {
   return (
     <View style={styles.metricCard} testID={testID}>
@@ -208,7 +223,7 @@ function MetricCard({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: any) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl + 40 },
   headerRow: {

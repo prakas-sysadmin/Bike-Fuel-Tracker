@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
-import {
+import { useCallback, useMemo, useState } from 'react';import {
   View,
   Text,
   StyleSheet,
@@ -12,7 +11,8 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, spacing } from '@/src/theme';
+import { radius, spacing } from '@/src/theme';
+import { useAppTheme } from '@/src/theme-context';
 import { computeDerived, deleteEntry, getEntries, getSettings } from '@/src/storage';
 import { ComputedEntry, Settings } from '@/src/types';
 import { fmtDate, fmtMoney, fmtNum, monthKey, monthLabel } from '@/src/format';
@@ -21,6 +21,8 @@ type SortMode = 'newest' | 'oldest' | 'mileage_desc' | 'mileage_asc';
 
 export default function HistoryScreen() {
   const router = useRouter();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [entries, setEntries] = useState<ComputedEntry[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [search, setSearch] = useState('');
@@ -172,15 +174,16 @@ export default function HistoryScreen() {
             </View>
 
             <View style={styles.cardGrid}>
-              <Cell label="Odometer" value={`${fmtNum(item.odometer)} KM`} />
-              <Cell label="Amount" value={fmtMoney(item.amountPaid, currency)} />
-              <Cell label="Liters" value={`${fmtNum(item.liters, 2)} L`} />
-              <Cell label="Price/L" value={fmtMoney(item.pricePerLiter, currency)} />
+              <Cell label="Odometer" value={`${fmtNum(item.odometer)} KM`} styles={styles} />
+              <Cell label="Amount" value={fmtMoney(item.amountPaid, currency)} styles={styles} />
+              <Cell label="Liters" value={`${fmtNum(item.liters, 2)} L`} styles={styles} />
+              <Cell label="Price/L" value={fmtMoney(item.pricePerLiter, currency)} styles={styles} />
               <Cell
                 label="Distance"
                 value={item.distanceTravelled !== null ? `${fmtNum(item.distanceTravelled)} KM` : '—'}
+                styles={styles}
               />
-              <Cell label="Location" value={item.location || '—'} />
+              <Cell label="Location" value={item.location || '—'} styles={styles} />
             </View>
 
             {item.notes ? (
@@ -259,7 +262,7 @@ function sortLabel(s: SortMode) {
   }[s];
 }
 
-function Cell({ label, value }: { label: string; value: string }) {
+function Cell({ label, value, styles }: { label: string; value: string; styles: any }) {
   return (
     <View style={styles.cell}>
       <Text style={styles.cellLabel}>{label}</Text>
@@ -268,7 +271,7 @@ function Cell({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: any) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   header: {
     flexDirection: 'row',

@@ -15,7 +15,8 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as XLSX from 'xlsx';
-import { colors, radius, spacing } from '@/src/theme';
+import { radius, spacing } from '@/src/theme';
+import { useAppTheme } from '@/src/theme-context';
 import { computeDerived, getEntries, getSettings } from '@/src/storage';
 import { ComputedEntry, Settings } from '@/src/types';
 import { fmtDate, fmtMoney, fmtNum } from '@/src/format';
@@ -23,6 +24,8 @@ import { fmtDate, fmtMoney, fmtNum } from '@/src/format';
 type Range = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 
 export default function ReportsScreen() {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [entries, setEntries] = useState<ComputedEntry[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [range, setRange] = useState<Range>('monthly');
@@ -235,12 +238,13 @@ export default function ReportsScreen() {
         <View style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>{summary.count} entries in range</Text>
           <View style={styles.summaryGrid}>
-            <Summary label="Total Cost" value={fmtMoney(summary.totalCost, currency)} />
-            <Summary label="Total Liters" value={`${fmtNum(summary.totalLiters, 2)} L`} />
-            <Summary label="Distance" value={`${fmtNum(summary.totalDistance)} KM`} />
+            <Summary label="Total Cost" value={fmtMoney(summary.totalCost, currency)} styles={styles} />
+            <Summary label="Total Liters" value={`${fmtNum(summary.totalLiters, 2)} L`} styles={styles} />
+            <Summary label="Distance" value={`${fmtNum(summary.totalDistance)} KM`} styles={styles} />
             <Summary
               label="Avg Mileage"
               value={summary.avgMileage ? `${fmtNum(summary.avgMileage, 1)} KM/L` : '—'}
+              styles={styles}
             />
           </View>
         </View>
@@ -248,9 +252,9 @@ export default function ReportsScreen() {
         {/* Export buttons */}
         <Text style={styles.exportLabel}>Export as</Text>
         <View style={styles.exportGrid}>
-          <ExportBtn testID="export-pdf" icon="file-pdf-box" label="PDF" onPress={exportPDF} disabled={filtered.length === 0} color="#FF5252" />
-          <ExportBtn testID="export-excel" icon="file-excel-box" label="Excel" onPress={exportExcel} disabled={filtered.length === 0} color="#00E676" />
-          <ExportBtn testID="export-csv" icon="file-delimited" label="CSV" onPress={exportCSV} disabled={filtered.length === 0} color="#00839B" />
+          <ExportBtn testID="export-pdf" icon="file-pdf-box" label="PDF" onPress={exportPDF} disabled={filtered.length === 0} color="#FF5252" styles={styles} colors={colors} />
+          <ExportBtn testID="export-excel" icon="file-excel-box" label="Excel" onPress={exportExcel} disabled={filtered.length === 0} color="#00E676" styles={styles} colors={colors} />
+          <ExportBtn testID="export-csv" icon="file-delimited" label="CSV" onPress={exportCSV} disabled={filtered.length === 0} color="#00839B" styles={styles} colors={colors} />
         </View>
 
         {!!status && (
@@ -264,7 +268,7 @@ export default function ReportsScreen() {
   );
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
+function Summary({ label, value, styles }: { label: string; value: string; styles: any }) {
   return (
     <View style={styles.summaryItem}>
       <Text style={styles.summaryItemLabel}>{label}</Text>
@@ -273,7 +277,7 @@ function Summary({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ExportBtn({ testID, icon, label, onPress, disabled, color }: any) {
+function ExportBtn({ testID, icon, label, onPress, disabled, color, styles }: any) {
   return (
     <Pressable
       testID={testID}
@@ -290,7 +294,7 @@ function ExportBtn({ testID, icon, label, onPress, disabled, color }: any) {
 function monthStart() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); }
 function startOfDay(d: Date) { const c = new Date(d); c.setHours(0, 0, 0, 0); return c; }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: any) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   scroll: { padding: spacing.lg, paddingBottom: 100 },
   title: { color: colors.onSurface, fontSize: 22, fontWeight: '700' },

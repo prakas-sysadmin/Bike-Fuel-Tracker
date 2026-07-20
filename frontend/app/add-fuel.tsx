@@ -13,7 +13,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, spacing } from '@/src/theme';
+import { radius, spacing } from '@/src/theme';
+import { useAppTheme } from '@/src/theme-context';
 import { addEntry, getEntries, newId, updateEntry } from '@/src/storage';
 import { FuelEntry } from '@/src/types';
 
@@ -22,6 +23,8 @@ export default function AddFuelScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const editingId = typeof params.id === 'string' ? params.id : undefined;
   const isEdit = !!editingId;
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const [dateObj, setDateObj] = useState(new Date());
   const [timeObj, setTimeObj] = useState(new Date());
@@ -194,6 +197,8 @@ export default function AddFuelScreen() {
             keyboardType="decimal-pad"
             testID="input-price-per-liter"
             placeholder="e.g., 105.50"
+            styles={styles}
+            colors={colors}
           />
           <Field
             label="Total Amount Paid"
@@ -204,6 +209,8 @@ export default function AddFuelScreen() {
             keyboardType="decimal-pad"
             testID="input-amount-paid"
             placeholder="e.g., 500"
+            styles={styles}
+            colors={colors}
           />
           <Field
             label={`Liters Filled ${autoLiters && !liters ? '(auto)' : ''}`}
@@ -214,6 +221,8 @@ export default function AddFuelScreen() {
             keyboardType="decimal-pad"
             testID="input-liters"
             placeholder={autoLiters || 'e.g., 4.75'}
+            styles={styles}
+            colors={colors}
           />
           <Field
             label={`Current Odometer (KM) ${prevMaxOdo > 0 ? `— min ${prevMaxOdo}` : ''}`}
@@ -224,6 +233,8 @@ export default function AddFuelScreen() {
             keyboardType="decimal-pad"
             testID="input-odometer"
             placeholder="e.g., 12235"
+            styles={styles}
+            colors={colors}
           />
           <Field
             label="Petrol Pump (Optional)"
@@ -232,6 +243,8 @@ export default function AddFuelScreen() {
             onChangeText={setPetrolPump}
             testID="input-pump"
             placeholder="e.g., HP Shell"
+            styles={styles}
+            colors={colors}
           />
           <Field
             label="Location (Optional)"
@@ -240,6 +253,8 @@ export default function AddFuelScreen() {
             onChangeText={setLocation}
             testID="input-location"
             placeholder="e.g., MG Road"
+            styles={styles}
+            colors={colors}
           />
           <Field
             label="Notes (Optional)"
@@ -249,6 +264,8 @@ export default function AddFuelScreen() {
             testID="input-notes"
             placeholder="Any remarks"
             multiline
+            styles={styles}
+            colors={colors}
           />
 
           <Pressable
@@ -276,6 +293,8 @@ function Field({
   placeholder,
   testID,
   multiline,
+  styles,
+  colors,
 }: {
   label: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
@@ -286,6 +305,8 @@ function Field({
   placeholder?: string;
   testID?: string;
   multiline?: boolean;
+  styles: any;
+  colors: any;
 }) {
   return (
     <View style={{ marginBottom: spacing.md }}>
@@ -314,7 +335,7 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: any) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   header: {
     flexDirection: 'row',

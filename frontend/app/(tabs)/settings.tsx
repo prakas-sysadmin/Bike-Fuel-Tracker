@@ -1,44 +1,109 @@
-import { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Modal } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, Modal, TextInput } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, spacing } from '@/src/theme';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { radius, spacing } from '@/src/theme';
+import { useAppTheme, ThemeMode } from '@/src/theme-context';
+import { useSecurity, LockPolicy } from '@/src/security-context';
 import { clearAll, getSettings, saveSettings } from '@/src/storage';
 import { Settings } from '@/src/types';
+import { exportBackup, importBackup } from '@/src/backup';
 
 const CURRENCIES = ['₹', '$', '€', '£', '¥'];
 const FUEL_TYPES = ['Petrol', 'Diesel', 'Premium', 'CNG'];
+const THEME_LABEL: Record<ThemeMode, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const POLICY_LABEL: Record<LockPolicy, string> = { off: 'Off', launch: 'Every launch', background: 'After background' };
 
 export default function SettingsScreen() {
+  const router = useRouter();
+  const { colors, mode: themeMode, setMode } = useAppTheme();
+  const security = useSecurity();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [showCurrency, setShowCurrency] = useState(false);
-  const [showFuel, setShowFuel] = useState(false);
+  const [pickerType, setPickerType] = useState<null | 'currency' | 'fuel' | 'theme' | 'lock' | 'background'>(null);
+  const [pinModal, setPinModal] = useState<null | 'set' | 'confirm' | 'change'>(null);
+  const [pinEntry, setPinEntry] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [pinErr, setPinErr] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
-  const [toast, setToast] = useState<string>('');
+  const [toast, setToast] = useState('');
+  const [bioAvailable, setBioAvailable] = useState(false);
 
   const load = useCallback(async () => {
     const s = await getSettings();
     setSettings(s);
   }, []);
-
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    (async () => {
+      const hw = await LocalAuthentication.hasHardwareAsync();
+      const en = await LocalAuthentication.isEnrolledAsync();
+      setBioAvailable(hw && en);
+    })();
+  }, []);
+
+  const showToast = (m: string) => { setToast(m); setTimeout(() => setToast(''), 2000); };
 
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
     const next = { ...settings, ...patch };
     setSettings(next);
     await saveSettings(next);
-    setToast('Saved');
-    setTimeout(() => setToast(''), 1500);
+    showToast('Saved');
   };
 
   const onReset = async () => {
     await clearAll();
     setConfirmReset(false);
     load();
-    setToast('All data cleared');
-    setTimeout(() => setToast(''), 2000);
+    showToast('All data cleared');
+  };
+
+  const openPinSet = () => {
+    setPinEntry(''); setPinConfirm(''); setPinErr('');
+    setPinModal('set');
+  };
+
+  const savePin = async () => {
+    if (pinModal === 'set') {
+      if (pinEntry.length !== 4) { setPinErr('PIN must be 4 digits'); return; }
+      setPinModal('confirm');
+      return;
+    }
+    if (pinModal === 'confirm') {
+      if (pinConfirm !== pinEntry) { setPinErr('PINs do not match'); return; }
+      await security.setPin(pinEntry);
+      await security.setPolicy('launch');
+      setPinModal(null);
+      showToast('PIN set — lock enabled');
+    }
+  };
+
+  const onDisableLock = async () => {
+    await security.clearPin();
+    showToast('Lock disabled');
+  };
+
+  const onExport = async () => {
+    try {
+      await exportBackup();
+      showToast('Backup shared');
+    } catch (e: any) {
+      showToast('Export failed');
+    }
+  };
+  const onImport = async () => {
+    try {
+      const r = await importBackup();
+      showToast(r.message);
+      load();
+    } catch {
+      showToast('Import failed');
+    }
   };
 
   if (!settings) return <SafeAreaView style={styles.safe} />;
@@ -48,70 +113,167 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>Settings</Text>
 
-        <Section title="Preferences">
-          <Row
-            icon="currency-usd"
-            label="Currency"
-            value={settings.currency}
-            onPress={() => setShowCurrency(true)}
-            testID="row-currency"
-          />
-          <Row
-            icon="fuel"
-            label="Fuel Type"
-            value={settings.fuelType}
-            onPress={() => setShowFuel(true)}
-            testID="row-fuel"
-          />
-          <Row icon="map-marker-distance" label="Distance Unit" value={settings.distanceUnit} testID="row-distance" />
-          <Row icon="beaker-outline" label="Volume Unit" value={settings.volumeUnit} testID="row-volume" />
+        {/* Preferences */}
+        <Section title="Preferences" colors={colors} styles={styles}>
+          <Row testID="row-currency" icon="currency-usd" label="Currency" value={settings.currency} onPress={() => setPickerType('currency')} styles={styles} colors={colors} />
+          <Row testID="row-fuel" icon="fuel" label="Fuel Type" value={settings.fuelType} onPress={() => setPickerType('fuel')} styles={styles} colors={colors} />
+          <Row testID="row-distance" icon="map-marker-distance" label="Distance Unit" value={settings.distanceUnit} styles={styles} colors={colors} />
+          <Row testID="row-volume" icon="beaker-outline" label="Volume Unit" value={settings.volumeUnit} last styles={styles} colors={colors} />
         </Section>
 
-        <Section title="Appearance">
-          <Row icon="theme-light-dark" label="Theme" value="Dark (default)" testID="row-theme" />
+        {/* Appearance */}
+        <Section title="Appearance" colors={colors} styles={styles}>
+          <Row testID="row-theme" icon="theme-light-dark" label="Theme" value={THEME_LABEL[themeMode]} onPress={() => setPickerType('theme')} last styles={styles} colors={colors} />
         </Section>
 
-        <Section title="Data">
+        {/* Security */}
+        <Section title="Security" colors={colors} styles={styles}>
+          {!security.hasPin ? (
+            <Row testID="row-set-pin" icon="lock-plus-outline" label="Set PIN" value="Off" onPress={openPinSet} last styles={styles} colors={colors} />
+          ) : (
+            <>
+              <Row testID="row-lock-policy" icon="lock-outline" label="Lock Policy" value={POLICY_LABEL[security.config.policy]} onPress={() => setPickerType('lock')} styles={styles} colors={colors} />
+              {security.config.policy === 'background' && (
+                <Row testID="row-lock-timeout" icon="timer-outline" label="Background Timeout" value={`${security.config.backgroundMinutes} min`} onPress={() => setPickerType('background')} styles={styles} colors={colors} />
+              )}
+              <Toggle
+                testID="row-biometric"
+                icon="fingerprint"
+                label={bioAvailable ? 'Biometric Unlock' : 'Biometric (not available)'}
+                value={security.config.biometricEnabled}
+                disabled={!bioAvailable}
+                onChange={(v) => security.setBiometric(v)}
+                styles={styles}
+                colors={colors}
+              />
+              <Row testID="row-disable-lock" icon="lock-open-variant-outline" label="Disable Lock & Remove PIN" value="" danger onPress={onDisableLock} last styles={styles} colors={colors} />
+            </>
+          )}
+        </Section>
+
+        {/* Reminders */}
+        <Section title="Reminders" colors={colors} styles={styles}>
           <Row
-            icon="delete-sweep-outline"
-            label="Clear All Data"
-            value=""
-            danger
-            onPress={() => setConfirmReset(true)}
-            testID="row-reset"
+            testID="row-reminders"
+            icon="bell-outline"
+            label="Refuel / Service / Insurance / PUC"
+            value="Manage"
+            onPress={() => router.push('/reminders')}
+            last
+            styles={styles}
+            colors={colors}
           />
         </Section>
 
-        <Section title="About">
+        {/* Data */}
+        <Section title="Data" colors={colors} styles={styles}>
+          <Row testID="row-backup" icon="cloud-upload-outline" label="Backup (Share JSON)" value="" onPress={onExport} styles={styles} colors={colors} />
+          <Row testID="row-restore" icon="cloud-download-outline" label="Restore from file" value="" onPress={onImport} styles={styles} colors={colors} />
+          <Row testID="row-reset" icon="delete-sweep-outline" label="Clear All Data" value="" danger onPress={() => setConfirmReset(true)} last styles={styles} colors={colors} />
+        </Section>
+
+        <Section title="About" colors={colors} styles={styles}>
           <View style={styles.aboutCard}>
             <MaterialCommunityIcons name="motorbike" size={28} color={colors.brandSecondary} />
             <Text style={styles.aboutTitle}>Bike Fuel Tracker</Text>
-            <Text style={styles.aboutSub}>v1.0 • Offline-first mileage log</Text>
+            <Text style={styles.aboutSub}>v1.1 · Offline-first mileage log</Text>
           </View>
         </Section>
       </ScrollView>
 
-      {/* Currency picker */}
+      {/* Currency / Fuel / Theme / Lock / Background picker */}
       <PickerModal
-        visible={showCurrency}
+        visible={pickerType === 'currency'}
         title="Select Currency"
         options={CURRENCIES}
         current={settings.currency}
-        onSelect={(v) => { update({ currency: v }); setShowCurrency(false); }}
-        onClose={() => setShowCurrency(false)}
+        onSelect={(v) => { update({ currency: v }); setPickerType(null); }}
+        onClose={() => setPickerType(null)}
         testIdPrefix="currency"
+        styles={styles} colors={colors}
       />
       <PickerModal
-        visible={showFuel}
+        visible={pickerType === 'fuel'}
         title="Select Fuel Type"
         options={FUEL_TYPES}
         current={settings.fuelType}
-        onSelect={(v) => { update({ fuelType: v }); setShowFuel(false); }}
-        onClose={() => setShowFuel(false)}
+        onSelect={(v) => { update({ fuelType: v }); setPickerType(null); }}
+        onClose={() => setPickerType(null)}
         testIdPrefix="fuel"
+        styles={styles} colors={colors}
+      />
+      <PickerModal
+        visible={pickerType === 'theme'}
+        title="Select Theme"
+        options={['system', 'light', 'dark']}
+        current={themeMode}
+        labels={THEME_LABEL as any}
+        onSelect={(v) => { setMode(v as ThemeMode); setPickerType(null); showToast('Theme applied'); }}
+        onClose={() => setPickerType(null)}
+        testIdPrefix="theme"
+        styles={styles} colors={colors}
+      />
+      <PickerModal
+        visible={pickerType === 'lock'}
+        title="Lock Policy"
+        options={['off', 'launch', 'background']}
+        current={security.config.policy}
+        labels={POLICY_LABEL as any}
+        onSelect={async (v) => { await security.setPolicy(v as LockPolicy); setPickerType(null); showToast('Policy updated'); }}
+        onClose={() => setPickerType(null)}
+        testIdPrefix="policy"
+        styles={styles} colors={colors}
+      />
+      <PickerModal
+        visible={pickerType === 'background'}
+        title="Lock after (minutes)"
+        options={['1', '5', '15', '30']}
+        current={String(security.config.backgroundMinutes)}
+        onSelect={async (v) => { await security.setBackgroundMinutes(Number(v)); setPickerType(null); showToast('Timeout updated'); }}
+        onClose={() => setPickerType(null)}
+        testIdPrefix="bg-min"
+        styles={styles} colors={colors}
       />
 
-      {/* Confirm reset */}
+      {/* PIN modal */}
+      <Modal transparent visible={!!pinModal} animationType="fade" onRequestClose={() => setPinModal(null)}>
+        <View style={styles.backdrop}>
+          <View style={styles.modal}>
+            <MaterialCommunityIcons name="lock-outline" size={32} color={colors.brandSecondary} />
+            <Text style={styles.modalTitle}>
+              {pinModal === 'set' ? 'Set a 4-digit PIN' : 'Re-enter PIN'}
+            </Text>
+            <TextInput
+              value={pinModal === 'set' ? pinEntry : pinConfirm}
+              onChangeText={(t) => {
+                const digits = t.replace(/[^0-9]/g, '').slice(0, 4);
+                if (pinModal === 'set') setPinEntry(digits);
+                else setPinConfirm(digits);
+                setPinErr('');
+              }}
+              keyboardType="number-pad"
+              secureTextEntry
+              maxLength={4}
+              style={styles.pinInput}
+              testID="pin-input"
+              autoFocus
+            />
+            {!!pinErr && <Text style={styles.err}>{pinErr}</Text>}
+            <View style={styles.modalRow}>
+              <Pressable style={[styles.modalBtn, styles.modalCancel]} onPress={() => setPinModal(null)} testID="pin-cancel">
+                <Text style={{ color: colors.onSurface, fontWeight: '600' }}>Cancel</Text>
+              </Pressable>
+              <Pressable style={[styles.modalBtn, { backgroundColor: colors.brandSecondary }]} onPress={savePin} testID="pin-next">
+                <Text style={{ color: colors.onBrandSecondary, fontWeight: '700' }}>
+                  {pinModal === 'set' ? 'Next' : 'Confirm'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Reset confirm */}
       <Modal transparent visible={confirmReset} animationType="fade" onRequestClose={() => setConfirmReset(false)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
@@ -137,7 +299,7 @@ export default function SettingsScreen() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, styles }: any) {
   return (
     <View style={{ marginTop: spacing.lg }}>
       <Text style={styles.sectionTitle}>{title.toUpperCase()}</Text>
@@ -146,18 +308,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Row({
-  icon, label, value, onPress, danger, testID,
-}: {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  label: string;
-  value: string;
-  onPress?: () => void;
-  danger?: boolean;
-  testID?: string;
-}) {
+function Row({ icon, label, value, onPress, danger, testID, last, styles, colors }: any) {
   return (
-    <Pressable onPress={onPress} style={styles.row} testID={testID}>
+    <Pressable onPress={onPress} style={[styles.row, last && { borderBottomWidth: 0 }]} testID={testID}>
       <MaterialCommunityIcons name={icon} size={20} color={danger ? colors.error : colors.brandPrimary} />
       <Text style={[styles.rowLabel, danger && { color: colors.error }]}>{label}</Text>
       <Text style={styles.rowValue}>{value}</Text>
@@ -166,24 +319,36 @@ function Row({
   );
 }
 
-function PickerModal({
-  visible, title, options, current, onSelect, onClose, testIdPrefix,
-}: {
-  visible: boolean;
-  title: string;
-  options: string[];
-  current: string;
-  onSelect: (v: string) => void;
-  onClose: () => void;
-  testIdPrefix: string;
-}) {
+function Toggle({ icon, label, value, onChange, disabled, testID, styles, colors }: any) {
+  return (
+    <Pressable
+      onPress={() => !disabled && onChange(!value)}
+      style={[styles.row, disabled && { opacity: 0.5 }]}
+      testID={testID}
+    >
+      <MaterialCommunityIcons name={icon} size={20} color={colors.brandPrimary} />
+      <Text style={styles.rowLabel}>{label}</Text>
+      <View
+        style={[
+          styles.switchTrack,
+          value && { backgroundColor: colors.brandSecondary, borderColor: colors.brandSecondary },
+        ]}
+      >
+        <View style={[styles.switchThumb, value && { transform: [{ translateX: 18 }] }]} />
+      </View>
+    </Pressable>
+  );
+}
+
+function PickerModal({ visible, title, options, current, onSelect, onClose, testIdPrefix, labels, styles, colors }: any) {
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.modal} onPress={(e) => e.stopPropagation()}>
           <Text style={styles.modalTitle}>{title}</Text>
-          {options.map((o) => {
+          {options.map((o: string) => {
             const active = o === current;
+            const lbl = labels?.[o] ?? o;
             return (
               <Pressable
                 key={o}
@@ -191,7 +356,7 @@ function PickerModal({
                 onPress={() => onSelect(o)}
                 style={[styles.optRow, active && { backgroundColor: colors.brandTertiary }]}
               >
-                <Text style={[styles.optText, active && { color: colors.brandSecondary, fontWeight: '700' }]}>{o}</Text>
+                <Text style={[styles.optText, active && { color: colors.brandSecondary, fontWeight: '700' }]}>{lbl}</Text>
                 {active && <MaterialCommunityIcons name="check" size={20} color={colors.brandSecondary} />}
               </Pressable>
             );
@@ -202,7 +367,7 @@ function PickerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: any) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   scroll: { padding: spacing.lg, paddingBottom: 100 },
   title: { color: colors.onSurface, fontSize: 22, fontWeight: '700' },
@@ -225,6 +390,17 @@ const styles = StyleSheet.create({
   },
   rowLabel: { color: colors.onSurface, fontSize: 15, fontWeight: '500', flex: 1 },
   rowValue: { color: colors.brandSecondary, fontSize: 14, fontWeight: '600' },
+  switchTrack: {
+    width: 42, height: 24, borderRadius: 12,
+    backgroundColor: colors.surfaceTertiary,
+    borderWidth: 1, borderColor: colors.border,
+    justifyContent: 'center',
+    padding: 2,
+  },
+  switchThumb: {
+    width: 18, height: 18, borderRadius: 9,
+    backgroundColor: '#fff',
+  },
   aboutCard: { alignItems: 'center', padding: spacing.xl },
   aboutTitle: { color: colors.onSurface, fontWeight: '700', marginTop: spacing.sm, fontSize: 16 },
   aboutSub: { color: colors.muted, fontSize: 12, marginTop: 4 },
@@ -237,7 +413,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
   },
-  modalTitle: { color: colors.onSurface, fontSize: 16, fontWeight: '700', marginBottom: spacing.md },
+  modalTitle: { color: colors.onSurface, fontSize: 16, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.sm },
   modalSub: { color: colors.muted, textAlign: 'center', marginTop: 6 },
   modalRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg, width: '100%' },
   modalBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.pill, alignItems: 'center' },
@@ -253,6 +429,22 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   optText: { color: colors.onSurface, fontSize: 16 },
+  pinInput: {
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: radius.md,
+    color: colors.onSurface,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: 12,
+    textAlign: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    width: 200,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  err: { color: colors.error, marginTop: spacing.sm, fontWeight: '600' },
   toast: {
     position: 'absolute',
     bottom: 90,
