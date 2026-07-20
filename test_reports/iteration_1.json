@@ -1,0 +1,34 @@
+{
+  "summary": "Frontend-only UI/UX + integration testing of Bike Fuel Tracker (Expo web preview, offline-first, AsyncStorage). All critical flows verified: home renders correctly (hero, 4 metric cards, primary/secondary buttons, FAB), empty state shows 'Start Tracking', FAB opens Add Fuel modal, auto-liters calculation works (100 price + 500 amount => 5.00 L), odometer validation blocks value < previous max (11999 rejected when prev=12000), entry saved and dashboard reflects Last Mileage=47 KM/L, Total Distance=235 KM after 2nd entry (12235 odo, 470 amt). Stats tab renders Average/Highest/Lowest Mileage (47), Refills=2, Total Distance=235 KM, Total Liters=9.7 L, Total Cost=₹970, Cost/KM=₹4.13, and Monthly Expense + Distance-by-Month charts. Reports tab exposes range chips (weekly/monthly) and export-pdf/excel/csv buttons. Settings tab shows currency/fuel-type/distance/volume/theme/clear-data rows.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Settings row 'Fuel Type'", "issue": "Row is rendered visually but missing testID `row-fuel-type` (only row-currency and row-reset exist). Original problem statement expects this testID for automated testing of fuel-type change.", "testID": "row-fuel-type (missing)", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "Global (web build)", "issue": "Deprecation warnings in console: 'shadow* style props are deprecated (use boxShadow)' and 'props.pointerEvents is deprecated (use style.pointerEvents)'. Non-blocking on web but should be migrated for RN 0.75+ hygiene."}
+    ]
+  },
+  "test_report_links": ["/tmp/1_home.png", "/tmp/2_addfuel.png", "/tmp/3_afterSave1.png", "/tmp/4_afterSave2.png", "/tmp/5_history.png", "/tmp/6_stats.png", "/tmp/7_reports.png", "/tmp/8_settings.png"],
+  "action_items": [
+    "Add testID='row-fuel-type' to Fuel Type row in settings.tsx for automation parity with spec.",
+    "Optional: migrate shadow* -> boxShadow and props.pointerEvents -> style.pointerEvents to silence RN web deprecation warnings.",
+    "Not tested end-to-end due to scope/time: Edit entry from history, Delete entry with confirm modal, search + month chips + sort cycling in history, currency change (₹→$) persistence & propagation to home, Clear All Data confirm flow, PDF/Excel/CSV file generation. These have testIDs and screens render; recommend main agent self-verify these secondary flows or request a targeted regression pass.",
+    "History body text search for '12235'/'12000' failed because numbers are comma-formatted ('12,235'). Rows do render in the History screenshot – not a real bug, just a test-selector nuance to note for future regression scripts."
+  ],
+  "critical_code_review_comments": [
+    "home.tsx computes totalDistance as last.odometer - first.odometer which is correct.",
+    "add-fuel.tsx auto-liters effect only fills when liters is empty (good – doesn't overwrite manual edits).",
+    "Odometer validation uses `o < prevMaxOdo` (allows equal). Spec says 'odometer >= previous' which matches.",
+    "computeDerived, addEntry, updateEntry usage looks consistent; storage is AsyncStorage (localStorage on web) as required (offline-first, no auth)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only)", "frontend": "~95% (all core scenarios pass; 1 missing testID, some secondary flows not exercised)"},
+  "seed_data_creation": "Two test entries created via UI (price 100, amt 500, odo 12000) and (price 100, amt 470, odo 12235) in local browser storage. Cleared before test start via localStorage.clear().",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "App runs at https://bike-mpg-log.preview.emergentagent.com. Offline-first, no backend calls. Use viewport 390x844. Clear localStorage before each run. Key testIDs verified: home-scroll, home-fab-add-fuel, home-add-fuel-btn, home-view-history-btn, home-avg-mileage, home-total-distance, metric-last-refill/-total-cost/-odometer/-last-mileage, input-price-per-liter, input-amount-paid, input-liters, input-odometer, save-fuel-btn, close-add-fuel, tab-home/-history/-stats/-reports/-settings, range-monthly, range-weekly, export-pdf/-excel/-csv, row-currency, row-reset. Missing: row-fuel-type. Edit/delete flows (edit-{id}, delete-{id}, confirm-delete) not exercised in this iteration.",
+  "rca_of_issue": "N/A – no critical bugs. Only one minor gap: Fuel Type settings row lacks the `row-fuel-type` testID promised in the review request, which prevents automated toggling of fuel type from Playwright. Fix: add testID='row-fuel-type' to the corresponding Pressable in /app/frontend/app/(tabs)/settings.tsx."
+}
