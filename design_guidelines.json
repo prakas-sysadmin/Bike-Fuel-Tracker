@@ -1,0 +1,169 @@
+{
+  "app_name": "Bike Fuel Tracker",
+  "personality": "2 Material You / Expressive DARK",
+  "personality_one_liner": "A sleek, high-contrast Material Design 3 experience combining deep automotive darkness with glowing petrol blue and green accents for precision tracking.",
+  "color": {
+    "surface": "#090A0C",
+    "onSurface": "#FDFDFD",
+    "surfaceSecondary": "#16191D",
+    "onSurfaceSecondary": "#E2E8F0",
+    "surfaceTertiary": "#22262B",
+    "onSurfaceTertiary": "#CBD5E1",
+    "surfaceInverse": "#E2E8F0",
+    "onSurfaceInverse": "#090A0C",
+    "brand": "#005F73",
+    "brandPrimary": "#00839B",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#00E676",
+    "onBrandSecondary": "#00331A",
+    "brandTertiary": "#003A47",
+    "onBrandTertiary": "#80D8E9",
+    "success": "#00E676",
+    "onSuccess": "#00331A",
+    "warning": "#FFB300",
+    "onWarning": "#4D3600",
+    "error": "#FF5252",
+    "onError": "#4D0000",
+    "info": "#4DD0E1",
+    "onInfo": "#00363A",
+    "border": "#22262B",
+    "borderStrong": "#3A414A",
+    "divider": "#16191D"
+  },
+  "typography": {
+    "displayFontFamily": "Outfit",
+    "textFontFamily": "Manrope",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Use generous padding around tracking cards. Inputs should be large and tappable following Material 3 guidelines.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "MaterialCommunityIcons",
+  "glassmorphism": {
+    "enabled": "false",
+    "do's": [
+      "Use solid tonal elevation (surfaceSecondary/Tertiary) to match Material 3 Android specs."
+    ],
+    "dont's": [
+      "Do not use heavy blur or glassmorphism. Rely on tonal contrast and Petrol Blue / Green accent highlights."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Dashboard",
+      "purpose": "High-level overview of vehicle fuel metrics with a striking visual hero section and a prominent FAB to add entries.",
+      "states": {
+        "loading": "Skeleton UI over the hero card and metric cards.",
+        "empty": "Empty state illustration of a gas pump, prompting the user to add their first refill.",
+        "error": "Error message with a retry button to reload local stats."
+      },
+      "layout": "Top section: Hero image card (motorcycle) spanning full width minus padding, utilizing vertical gradient scrim (transparent to surfaceInverse) to ensure 'Overall Mileage' and 'Total Distance' text readability. Middle section: 2-column grid for 'Last Refill' and 'Total Cost' using surfaceSecondary cards. Bottom: Sparkline chart or recent activity snippet. Persistent bottom right: Green Accent FAB ('+ Add Fuel')."
+    },
+    {
+      "name": "Add Fuel Entry",
+      "purpose": "A streamlined data entry form for logging refills, heavily utilizing Material 3 text fields.",
+      "states": {
+        "loading": "Spinner during save operation.",
+        "empty": "Form is ready for input.",
+        "error": "Inline validation errors (e.g., missing odometer reading or invalid price)."
+      },
+      "layout": "Can be a standalone screen or full bottom sheet. Single column scrollable layout. Date/Time row (2 columns). Large input fields (Price/L, Amount, Liters auto-calc) using surfaceTertiary background and pill/lg radius. Primary CTA button sticky at the bottom inside KeyboardAvoidingView."
+    },
+    {
+      "name": "Fuel History",
+      "purpose": "A comprehensive list of all fuel entries with search and filter capabilities.",
+      "states": {
+        "loading": "Spinner or skeleton list items.",
+        "empty": "Illustration of an empty night road indicating no records found for the selected filter.",
+        "error": "Error fetching local database records."
+      },
+      "layout": "Top sticky search bar (surfaceTertiary) and horizontal scrollable filter chips (All, This Month, This Year). Content: Scrollable list of surfaceSecondary cards. Each card displays Date, Liters, Cost, and Mileage (Mileage text colored green if highly efficient). Include swipe-to-delete gesture (react-native-gesture-handler)."
+    },
+    {
+      "name": "Statistics",
+      "purpose": "Visual analysis of fuel usage, costs, and mileage trends over time.",
+      "states": {
+        "loading": "Chart placeholder animations.",
+        "empty": "Message stating 'Not enough data to generate charts. Keep tracking!'",
+        "error": "Data calculation error state."
+      },
+      "layout": "Segmented control at top for time range. Stacked surfaceSecondary cards containing charts. Use 'react-native-gifted-charts' for rendering a Bar chart (Expense by month) and Line chart (Mileage trend). Charts should use brandPrimary (Petrol Blue) and brandSecondary (Green) colors."
+    },
+    {
+      "name": "Reports",
+      "purpose": "Export module to download data as PDF, Excel, or CSV.",
+      "states": {
+        "loading": "Spinner during file generation.",
+        "empty": "Default view with Date Range selection.",
+        "error": "Export failed message."
+      },
+      "layout": "Form layout with Date Range picker at the top. Three large, visually distinct buttons for Export formats (PDF, Excel, CSV), using icons for clarity."
+    },
+    {
+      "name": "Settings",
+      "purpose": "App preferences and data management hub.",
+      "states": {
+        "loading": "Spinner while backing up data.",
+        "empty": "Standard list view.",
+        "error": "Failed backup/restore notification."
+      },
+      "layout": "List-based layout (surfaceSecondary rows with dividers). Toggles for units (KM/Miles, Liters/Gallons). Backup/Restore buttons utilizing brandTertiary for distinction."
+    }
+  ],
+  "images": {
+    "hero_motorcycle": {
+      "url": "https://images.unsplash.com/photo-1653554933059-38638b993b40?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwxfHxkYXJrJTIwc2xlZWslMjBtb3RvcmN5Y2xlJTIwY2xvc2UlMjB1cCUyMHRhbmt8ZW58MHx8fHwxNzg0NTI4ODE1fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Close up of a sleek, dark motorcycle tank"
+    },
+    "empty_state_gas_station": {
+      "url": "https://images.unsplash.com/photo-1695561324569-5e47c76dc0a3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2ODh8MHwxfHNlYXJjaHwxfHxnYXMlMjBzdGF0aW9uJTIwcHVtcCUyMG5pZ2h0fGVufDB8fHx8MTc4NDUyODgxNXww&ixlib=rb-4.1.0&q=85",
+      "alt": "A moody gas station pump illuminated at night"
+    },
+    "empty_state_road": {
+      "url": "https://images.unsplash.com/photo-1495709165577-351d14380bdd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwxfHxlbXB0eSUyMGRhcmslMjByb2FkJTIwbmlnaHR8ZW58MHx8fHwxNzg0NTI4ODE1fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "An empty dark road illuminated by street lamps at night"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly adhere to the dark mode palette requested: Black/Dark Gray backgrounds with Petrol Blue and Green Accent.",
+    "Implement Material 3 UI traits: heavily rounded corners (lg/pill), tonal elevation instead of shadows, and floating action buttons (FABs).",
+    "Use 'react-native-gifted-charts' for the Statistics screen to achieve smooth, visually appealing data representations.",
+    "For the hero image on the Dashboard, enforce a 3-stop vertical gradient scrim (transparent -> surfaceSecondary) over the image so that white text ('Overall Mileage') remains strictly readable.",
+    "The FAB must be prominently displayed across the Dashboard and History screens using the Green Accent ('#00E676') to draw attention to the primary 'Add Fuel' action.",
+    "Auto-calculate 'Liters' in the Add Fuel Entry form when 'Price/L' and 'Total Amount' are entered, minimizing manual data entry for the user.",
+    "All navigation should occur via a bottom tab navigator with MaterialCommunityIcons, omitting the FAB from the bottom tab itself (FAB floats above)."
+  ]
+}
