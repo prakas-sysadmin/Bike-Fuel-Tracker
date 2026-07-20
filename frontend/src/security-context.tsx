@@ -1,7 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+
+// Web fallback: SecureStore isn't available on web, use AsyncStorage.
+const isWeb = Platform.OS === 'web';
+const secureGet = async (k: string): Promise<string | null> => {
+  if (isWeb) return AsyncStorage.getItem(k);
+  return SecureStore.getItemAsync(k).catch(() => null);
+};
+const secureSet = async (k: string, v: string): Promise<void> => {
+  if (isWeb) { await AsyncStorage.setItem(k, v); return; }
+  await SecureStore.setItemAsync(k, v);
+};
+const secureDelete = async (k: string): Promise<void> => {
+  if (isWeb) { await AsyncStorage.removeItem(k); return; }
+  await SecureStore.deleteItemAsync(k).catch(() => {});
+};
 
 export type LockPolicy = 'off' | 'launch' | 'background';
 
@@ -43,7 +58,7 @@ export function SecurityProvider({ children }: { children: React.ReactNode }) {
       const raw = await AsyncStorage.getItem(CFG_KEY);
       const cfg: SecurityConfig = raw ? { ...DEFAULT_CFG, ...JSON.parse(raw) } : DEFAULT_CFG;
       setConfig(cfg);
-      const pin = await SecureStore.getItemAsync(PIN_KEY).catch(() => null);
+      const pin = await secureGet(PIN_KEY);
       setHasPin(!!pin);
       if ((cfg.policy === 'launch' || cfg.policy === 'background') && !!pin) {
         setIsLocked(true);
@@ -71,19 +86,19 @@ export function SecurityProvider({ children }: { children: React.ReactNode }) {
   }, [config, persist]);
 
   const setPin = useCallback(async (pin: string) => {
-    await SecureStore.setItemAsync(PIN_KEY, pin);
+    await secureSet(PIN_KEY, pin);
     setHasPin(true);
   }, []);
 
   const clearPin = useCallback(async () => {
-    await SecureStore.deleteItemAsync(PIN_KEY).catch(() => {});
+    await secureDelete(PIN_KEY);
     setHasPin(false);
     setIsLocked(false);
     await persist({ ...config, policy: 'off', biometricEnabled: false });
   }, [config, persist]);
 
   const verifyPin = useCallback(async (pin: string) => {
-    const stored = await SecureStore.getItemAsync(PIN_KEY).catch(() => null);
+    const stored = await secureGet(PIN_KEY);
     return !!stored && stored === pin;
   }, []);
 
